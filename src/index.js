@@ -1,6 +1,8 @@
 import runPass from './pass.js';
 import { appendPassLog } from './log.js';
+import fs from 'node:fs';
 import path from 'node:path';
+import url from 'node:url';
 
 /**
  * Main CLI entry point for NightWatch.
@@ -48,8 +50,25 @@ export async function main() {
   }
 }
 
+/**
+ * Determines if the module is being run directly.
+ * @param {string} [argv1=process.argv[1]]
+ * @param {string} [metaUrl=import.meta.url]
+ * @returns {boolean}
+ */
+export function isMain(argv1 = process.argv[1], metaUrl = import.meta.url) {
+  if (!argv1) return false;
+  try {
+    const p1 = path.normalize(path.resolve(argv1));
+    const p2 = path.normalize(path.resolve(url.fileURLToPath(metaUrl)));
+    return p1.toLowerCase() === p2.toLowerCase();
+  } catch {
+    return false;
+  }
+}
+
 // Run if called directly
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {
+if (isMain()) {
   main();
 }
 
