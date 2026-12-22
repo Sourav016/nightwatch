@@ -15,5 +15,10 @@
     "nightwatch"
   ],
   "author": "",
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "@future-agi/omega-core": "1.8.2",
+    "@future-agi/omega-memory": "1.8.2",
+    "@future-agi/omega-sdk": "1.8.2"
+  }
 }

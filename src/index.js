@@ -1,5 +1,6 @@
 import runPass from './pass.js';
-import { appendPassLog } from './log.js';
+import { appendPassLog, readPassLog } from './log.js';
+import { startCrew, resumeCrew } from './crew.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import url from 'node:url';
@@ -9,12 +10,29 @@ import url from 'node:url';
  */
 export async function main() {
   const args = process.argv.slice(2);
-  const targetDir = args[0] || process.cwd();
+  const modeArg = args.find(arg => arg === '--crew' || arg === '--resume');
+  const targetArgIndex = args.findIndex(arg => !arg.startsWith('--'));
+  const targetDir = (targetArgIndex !== -1 && args[targetArgIndex]) || process.cwd();
+
+  const checkpointFile = path.join('runs', 'crew-checkpoint.json');
+
+  if (modeArg === '--resume') {
+    console.log(`Resuming NightWatch crew run from ${checkpointFile}...`);
+    try {
+      const result = await resumeCrew(checkpointFile);
+      console.log(`Crew resume completed successfully.`);
+      console.log('Result:', JSON.stringify(result, null, 2));
+    } catch (err) {
+      console.error('Error resuming crew run:', err);
+      process.exit(1);
+    }
+    return;
+  }
 
   // Real npm registry fetchLatest implementation
   const fetchLatest = async (name) => {
-    const url = `https://registry.npmjs.org/${encodeURIComponent(name)}/latest`;
-    const response = await fetch(url);
+    const registryUrl = `https://registry.npmjs.org/${encodeURIComponent(name)}/latest`;
+    const response = await fetch(registryUrl);
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
     }
@@ -44,6 +62,18 @@ export async function main() {
       }
     }
     console.log(`Appended result to ${logFile}`);
+
+    if (modeArg === '--crew') {
+      console.log(`Starting NightWatch Omega crew pass...`);
+      try {
+        const crewResult = await startCrew(passResult, checkpointFile);
+        console.log(`Crew run completed successfully.`);
+        console.log('Crew Output:', JSON.stringify(crewResult, null, 2));
+      } catch (crewErr) {
+        console.error('Error running crew:', crewErr);
+        process.exit(1);
+      }
+    }
   } catch (err) {
     console.error('Error running NightWatch pass:', err);
     process.exit(1);
